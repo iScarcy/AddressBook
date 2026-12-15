@@ -1,12 +1,12 @@
 import { Link, Route, Routes } from "react-router-dom";
-import { MainLayout } from "./layout/MainLayout";
-import UsersTable from "./components/Users/page";
+import { MainLayout } from "./layout/MainLayout"; 
+import ContactsPage from "./pages/ContactsPage";
 
 function App() {
     return (
         <Routes>
             <Route element={<MainLayout />}>
-                <Route index element={<UsersTable />} />
+                <Route index element={<ContactsPage />} />
                 <Route
                     path="*"
                     element={
