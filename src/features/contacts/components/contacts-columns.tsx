@@ -4,19 +4,28 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { formatDate } from "@/lib/date-utils";
 
 import {
+  columnFilteringFeature,
   columnVisibilityFeature,
   createSortedRowModel,
-  
+ 
   rowSortingFeature,
   tableFeatures,
-  
+  globalFilteringFeature,
+  createFilteredRowModel,
+  filterFn_includesString,
   type ColumnDef,
 } from "@tanstack/react-table";
 
 export const features = tableFeatures({
+  columnFilteringFeature,
   columnVisibilityFeature,
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
+  globalFilteringFeature,
+  filteredRowModel: createFilteredRowModel(),
+   filterFns: {
+    includesString: filterFn_includesString,
+  },
 });
 
 export type ContactsFeatures = typeof features;
