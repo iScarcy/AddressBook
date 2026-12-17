@@ -5,6 +5,7 @@ import { MongoClient } from 'mongodb';
 
 interface AppSettings {
   Port: number;
+  AllowedOrigins: string[];
   AdressBookDatabase: {
     ConnectionString: string;
     DatabaseName: string;
@@ -16,7 +17,7 @@ const settingsPath = fileURLToPath(new URL('../appsettings.json', import.meta.ur
 const settings = JSON.parse(readFileSync(settingsPath, 'utf8')) as AppSettings;
 const { ConnectionString, DatabaseName, AdressBookCollectionName } =
   settings.AdressBookDatabase;
-const { Port: port } = settings;
+const { Port: port, AllowedOrigins } = settings;
 const client = new MongoClient(ConnectionString);
 
 async function startServer(): Promise<void> {
@@ -25,6 +26,23 @@ async function startServer(): Promise<void> {
     .db(DatabaseName)
     .collection(AdressBookCollectionName);
   const app = express();
+
+  app.use((request, response, next) => {
+    const origin = request.headers.origin;
+    if (origin && AllowedOrigins.includes(origin)) {
+      response.setHeader('Access-Control-Allow-Origin', origin);
+      response.setHeader('Vary', 'Origin');
+
+      if (request.method === 'OPTIONS') {
+        response.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+        response.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+        response.sendStatus(204);
+        return;
+      }
+    }
+
+    next();
+  });
 
   app.get('/contacts', async (_request, response) => {
     try {

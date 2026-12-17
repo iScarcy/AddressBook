@@ -8,9 +8,14 @@ settings from `appsettings.json` and exposes one endpoint:
 Run the API from this directory:
 
 ```sh
+cp appsettings.example.json appsettings.json
+# Set AdressBookDatabase.ConnectionString in appsettings.json.
 npm install
 npm run dev
 ```
 
 The server listens on the port configured by `Port` in `appsettings.json`
 (`3005` by default).
+
+Add the frontend origins allowed to call the API to the `AllowedOrigins` array
+in `appsettings.json`.

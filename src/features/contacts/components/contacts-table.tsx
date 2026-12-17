@@ -12,7 +12,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
-import { contacts } from "../types/contact";
 import { columns } from "./contacts-columns";
 import { features } from "./contacts-columns"
 import { useState } from "react";
@@ -22,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { ContactDialog } from "./contact-dialog";
 import type { Contact } from "../types/contact";
 
-export function ContactsTable() {
+export const ContactsTable = ({ contacts }: { contacts: Contact[] }) => {
   const [globalFilter, setGlobalFilter] = useState("");
 
   const [selectedContact, setSelectedContact] =

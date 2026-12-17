@@ -26,6 +26,6 @@ dist-ssr
 ######
 
 stitch_react_user_address_book-2/
-
+.env
 #### server
 server/appsettings.json
