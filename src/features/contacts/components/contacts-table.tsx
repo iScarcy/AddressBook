@@ -16,9 +16,19 @@ import { contacts } from "../types/contact";
 import { columns } from "./contacts-columns";
 import { features } from "./contacts-columns"
 import { useState } from "react";
+import { Eye } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { ContactDialog } from "./contact-dialog";
+import type { Contact } from "../types/contact";
 
 export function ContactsTable() {
   const [globalFilter, setGlobalFilter] = useState("");
+
+  const [selectedContact, setSelectedContact] =
+  useState<Contact | null>(null);
+
+  const [dialogOpen, setDialogOpen] = useState(false);
 
   const table = useTable({
     features,
@@ -56,6 +66,9 @@ export function ContactsTable() {
                       )}
                 </TableHead>
               ))}
+              <TableHead className="w-[80px]">
+                Azioni
+              </TableHead>
             </TableRow>
           ))}
         </TableHeader>
@@ -72,6 +85,18 @@ export function ContactsTable() {
                     )}
                   </TableCell>
                 ))}
+                <TableCell>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => {
+                      setSelectedContact(row.original);
+                      setDialogOpen(true);
+                    }}
+                  >
+                    <Eye className="h-4 w-4" />
+                  </Button>
+                </TableCell>
               </TableRow>
             ))
           ) : (
@@ -86,6 +111,11 @@ export function ContactsTable() {
           )}
         </TableBody>
       </Table>
+      <ContactDialog
+          open={dialogOpen}
+          contact={selectedContact}
+          onOpenChange={setDialogOpen}
+        />
     </div>
   );
 }
