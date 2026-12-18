@@ -1,6 +1,7 @@
 import {
   flexRender,
-  useTable 
+  useTable,
+  
 } from "@tanstack/react-table";
 
 import {
@@ -33,10 +34,16 @@ export const ContactsTable = ({ contacts }: { contacts: Contact[] }) => {
     features,
     data: contacts,
     columns,
-     state: {
-      globalFilter,
+    initialState:{
+      pagination: {
+        pageIndex: 0,
+        pageSize: 10,
+      }
     },
-
+    state: {
+      globalFilter
+    },
+  
     onGlobalFilterChange: setGlobalFilter,
     globalFilterFn: "includesString",
   });
@@ -110,6 +117,55 @@ export const ContactsTable = ({ contacts }: { contacts: Contact[] }) => {
           )}
         </TableBody>
       </Table>
+      <div className="flex items-center justify-between py-4">
+        <div className="text-sm text-muted-foreground">
+          Pagina {table.state.pagination.pageIndex + 1}
+          {" "}di{" "}
+          {table.getPageCount()}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-muted-foreground">
+            Righe per pagina
+          </span>
+
+          <select
+            className="h-9 rounded-md border bg-background px-2 text-sm"
+            value={table.state.pagination.pageSize}
+            onChange={(event) =>
+              table.setPageSize(Number(event.target.value))
+            }
+          >
+            {[5, 10, 20, 50].map((size) => (
+              <option key={size} value={size}>
+                {size}
+              </option>
+            ))}
+          </select>
+        </div> 
+
+        <div className="flex items-center gap-2">
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => table.previousPage()}
+            disabled={!table.getCanPreviousPage()}
+          >
+            Precedente
+          </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => table.nextPage()}
+            disabled={!table.getCanNextPage()}
+          >
+            Successiva
+          </Button>
+
+        </div>
+      </div>
       <ContactDialog
           open={dialogOpen}
           contact={selectedContact}

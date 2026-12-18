@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { formatDate } from "@/lib/date-utils";
 
 import {
+  type ColumnDef,
   columnFilteringFeature,
   columnVisibilityFeature,
   createSortedRowModel,
@@ -13,7 +14,9 @@ import {
   globalFilteringFeature,
   createFilteredRowModel,
   filterFn_includesString,
-  type ColumnDef,
+  
+   rowPaginationFeature,
+  createPaginatedRowModel
 } from "@tanstack/react-table";
 
 export const features = tableFeatures({
@@ -26,6 +29,9 @@ export const features = tableFeatures({
    filterFns: {
     includesString: filterFn_includesString,
   },
+  rowPaginationFeature,
+  paginatedRowModel: createPaginatedRowModel(),
+
 });
 
 export type ContactsFeatures = typeof features;
