@@ -13,6 +13,14 @@ import { Button } from "@/components/ui/button";
 import type { Contact } from "../types/contact";
 import { formatDate } from "@/lib/date-utils";
 
+/*
+type ContactDialogProps = {
+  open: boolean;
+  contact: Contact | null;
+  mode: "view" | "edit";
+  onOpenChange: (open: boolean) => void;
+};
+*/
 type ContactDialogProps = {
   open: boolean;
   contact: Contact | null;

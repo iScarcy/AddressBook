@@ -49,15 +49,18 @@ export const ContactsTable = ({ contacts }: { contacts: Contact[] }) => {
   });
 
   return (
-    <div className="rounded-md border">
-      <div className="flex items-center py-4">
-        <Input
-          placeholder="Cerca un contatto..."
-          value={globalFilter}
-          onChange={(event) => setGlobalFilter(event.target.value)}
-          className="max-w-sm"
-        />
-      </div>
+      <div className="space-y-4">
+        {/* Ricerca */}
+        <div className="flex items-center justify-between">
+          <Input
+            placeholder="Cerca un contatto..."
+            value={globalFilter}
+            onChange={(event) => setGlobalFilter(event.target.value)}
+            className="max-w-sm bg-card"
+          />
+        </div>
+
+        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
       <Table>
         <TableHeader>
           {table.getHeaderGroups().map((headerGroup) => (
@@ -79,44 +82,53 @@ export const ContactsTable = ({ contacts }: { contacts: Contact[] }) => {
           ))}
         </TableHeader>
 
-       <TableBody>
-          {table.getRowModel().rows.length > 0 ? (
-            table.getRowModel().rows.map((row) => (
-              <TableRow key={row.id}>
-                {row.getVisibleCells().map((cell) => (
-                  <TableCell key={cell.id}>
-                    {flexRender(
-                      cell.column.columnDef.cell,
-                      cell.getContext()
-                    )}
-                  </TableCell>
-                ))}
-                <TableCell>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => {
-                      setSelectedContact(row.original);
-                      setDialogOpen(true);
-                    }}
-                  >
-                    <Eye className="h-4 w-4" />
-                  </Button>
+    <TableBody>
+        {table.getRowModel().rows.length > 0 ? (
+          table.getRowModel().rows.map((row) => (
+            <TableRow
+              key={row.id}
+              className="h-16 transition-colors hover:bg-accent/40"
+            >
+              {row.getVisibleCells().map((cell) => (
+                <TableCell
+                  key={cell.id}
+                  className="px-5 py-4 text-base align-middle"
+                >
+                  {flexRender(
+                    cell.column.columnDef.cell,
+                    cell.getContext()
+                  )}
                 </TableCell>
-              </TableRow>
-            ))
-          ) : (
-            <TableRow>
-              <TableCell
-                colSpan={columns.length}
-                className="h-24 text-center"
-              >
-                Nessun contatto trovato.
+              ))}
+
+              <TableCell className="px-5 py-4 text-center align-middle">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Visualizza contatto"
+                  onClick={() => {
+                    setSelectedContact(row.original);
+                    setDialogOpen(true);
+                  }}
+                >
+                  <Eye className="h-5 w-5 text-muted-foreground" />
+                </Button>
               </TableCell>
             </TableRow>
-          )}
-        </TableBody>
+          ))
+        ) : (
+          <TableRow>
+            <TableCell
+              colSpan={columns.length + 1}
+              className="h-32 text-center text-base text-muted-foreground"
+            >
+              Nessun contatto trovato.
+            </TableCell>
+          </TableRow>
+        )}
+      </TableBody>
       </Table>
+      </div>
       <div className="flex items-center justify-between py-4">
         <div className="text-sm text-muted-foreground">
           Pagina {table.state.pagination.pageIndex + 1}
@@ -169,6 +181,7 @@ export const ContactsTable = ({ contacts }: { contacts: Contact[] }) => {
       <ContactDialog
           open={dialogOpen}
           contact={selectedContact}
+        
           onOpenChange={setDialogOpen}
         />
     </div>
