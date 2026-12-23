@@ -16,9 +16,19 @@ import { Input } from "@/components/ui/input";
 import { columns } from "./contacts-columns";
 import { features } from "./contacts-columns";
 import { useState } from "react";
-import { Eye, Pencil, Plus } from "lucide-react";
+import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { ContactDialog, type ContactDialogMode } from "./contact-dialog";
 import type { Contact } from "../types/contact";
 
@@ -30,6 +40,8 @@ export const ContactsTable = ({ contacts }: { contacts: Contact[] }) => {
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogMode, setDialogMode] = useState<ContactDialogMode>("view");
+  const [contactToDelete, setContactToDelete] = useState<Contact | null>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   const openDialog = (mode: ContactDialogMode, contact: Contact | null) => {
     setSelectedContact(contact);
@@ -86,7 +98,7 @@ export const ContactsTable = ({ contacts }: { contacts: Contact[] }) => {
                       )}
                 </TableHead>
               ))}
-              <TableHead className="w-[112px]">
+              <TableHead className="w-[144px]">
                 Azioni
               </TableHead>
             </TableRow>
@@ -129,6 +141,18 @@ export const ContactsTable = ({ contacts }: { contacts: Contact[] }) => {
                     onClick={() => openDialog("edit", row.original)}
                   >
                     <Pencil className="h-5 w-5 text-muted-foreground" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    aria-label={`Elimina ${row.original.nome} ${row.original.cognome}`}
+                    onClick={() => {
+                      setContactToDelete(row.original);
+                      setDeleteDialogOpen(true);
+                    }}
+                  >
+                    <Trash2 className="h-5 w-5" />
                   </Button>
                 </div>
               </TableCell>
@@ -202,6 +226,35 @@ export const ContactsTable = ({ contacts }: { contacts: Contact[] }) => {
           mode={dialogMode}
           onOpenChange={setDialogOpen}
         />
+      <AlertDialog
+        open={deleteDialogOpen}
+        onOpenChange={(open) => {
+          setDeleteDialogOpen(open);
+          if (!open) setContactToDelete(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Conferma eliminazione</AlertDialogTitle>
+            <AlertDialogDescription>
+              Vuoi eliminare{" "}
+              <span className="font-medium text-foreground">
+                {contactToDelete
+                  ? `${contactToDelete.nome} ${contactToDelete.cognome}`
+                  : "questo contatto"}
+              </span>
+              ? La cancellazione non è ancora collegata e il contatto non verrà
+              eliminato.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Annulla</AlertDialogCancel>
+            <AlertDialogAction variant="destructive">
+              Elimina
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
