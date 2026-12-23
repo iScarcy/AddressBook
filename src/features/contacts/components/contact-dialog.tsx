@@ -29,7 +29,9 @@ type ContactDialogProps = {
   contact: Contact | null;
   mode: ContactDialogMode;
   onOpenChange: (open: boolean) => void;
-  onSubmit?: (values: ContactFormValues) => void;
+  onSubmit?: (values: ContactFormValues) => void | Promise<void>;
+  isSubmitting?: boolean;
+  submitError?: string | null;
 };
 
 const emptyContact: ContactFormValues = {
@@ -64,6 +66,8 @@ export function ContactDialog({
   mode,
   onOpenChange,
   onSubmit,
+  isSubmitting = false,
+  submitError,
 }: ContactDialogProps) {
   const form = useForm<ContactFormValues>({
     resolver: zodResolver(contactSchema),
@@ -212,6 +216,11 @@ export function ContactDialog({
                 Il salvataggio non è ancora collegato: i dati non verranno salvati.
               </p>
             )}
+            {submitError && (
+              <p className="text-sm text-destructive" role="alert">
+                {submitError}
+              </p>
+            )}
 
             <DialogFooter>
               <Button
@@ -221,8 +230,12 @@ export function ContactDialog({
               >
                 Annulla
               </Button>
-              <Button type="submit">
-                {mode === "create" ? "Crea contatto" : "Salva modifiche"}
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting
+                  ? "Creazione in corso..."
+                  : mode === "create"
+                    ? "Crea contatto"
+                    : "Salva modifiche"}
               </Button>
             </DialogFooter>
           </form>

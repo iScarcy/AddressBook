@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { columns } from "./contacts-columns";
 import { features } from "./contacts-columns";
 import { useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -31,8 +32,18 @@ import {
 } from "@/components/ui/alert-dialog";
 import { ContactDialog, type ContactDialogMode } from "./contact-dialog";
 import type { Contact } from "../types/contact";
+import {
+  createContactAsync,
+  resetContactCreationState,
+} from "@/store/contactsSlice";
+import type { AppDispatch, RootState } from "@/store/store";
+import type { ContactFormValues } from "../schemas/contact-schema";
 
 export const ContactsTable = ({ contacts }: { contacts: Contact[] }) => {
+  const dispatch = useDispatch<AppDispatch>();
+  const { createStatus, createError, createWarning } = useSelector(
+    (state: RootState) => state.contacts
+  );
   const [globalFilter, setGlobalFilter] = useState("");
 
   const [selectedContact, setSelectedContact] =
@@ -44,9 +55,19 @@ export const ContactsTable = ({ contacts }: { contacts: Contact[] }) => {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   const openDialog = (mode: ContactDialogMode, contact: Contact | null) => {
+    if (mode === "create") {
+      dispatch(resetContactCreationState());
+    }
     setSelectedContact(contact);
     setDialogMode(mode);
     setDialogOpen(true);
+  };
+
+  const handleCreateContact = async (values: ContactFormValues) => {
+    const result = await dispatch(createContactAsync(values));
+    if (createContactAsync.fulfilled.match(result)) {
+      setDialogOpen(false);
+    }
   };
 
   const table = useTable({
@@ -69,6 +90,11 @@ export const ContactsTable = ({ contacts }: { contacts: Contact[] }) => {
 
   return (
       <div className="space-y-4">
+        {createWarning && (
+          <p className="text-sm text-amber-700" role="status">
+            {createWarning}
+          </p>
+        )}
         {/* Ricerca */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Input
@@ -225,6 +251,9 @@ export const ContactsTable = ({ contacts }: { contacts: Contact[] }) => {
           contact={selectedContact}
           mode={dialogMode}
           onOpenChange={setDialogOpen}
+          onSubmit={dialogMode === "create" ? handleCreateContact : undefined}
+          isSubmitting={dialogMode === "create" && createStatus === "loading"}
+          submitError={dialogMode === "create" ? createError : null}
         />
       <AlertDialog
         open={deleteDialogOpen}
