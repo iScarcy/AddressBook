@@ -1,6 +1,9 @@
-import { Router } from 'express';
+import { Router, type Request, type Response } from 'express';
 import { ObjectId } from 'mongodb';
-import { ContactMessagePublisher } from '../rabbit/contact-message-publisher.js';
+import {
+  ContactMessagePublisher,
+  type RabbitRoutingKeys,
+} from '../rabbit/contact-message-publisher.js';
 import { ContactService } from '../services/contact-service.js';
 
 interface SaintDayRequest {
@@ -44,10 +47,14 @@ function parseSaintDayRequest(value: unknown): SaintDayRequest | null {
 export function createSaintDayRouter(
   contactService: ContactService,
   contactMessagePublisher: ContactMessagePublisher,
+  rabbitRoutingKeys: RabbitRoutingKeys,
 ): Router {
   const router = Router();
 
-  router.post('/', async (request, response) => {
+  const updateSaintDay = (routingKey: string) => async (
+    request: Request,
+    response: Response,
+  ) => {
     const saintDayRequest = parseSaintDayRequest(request.body);
     if (!saintDayRequest) {
       response.status(400).json({
@@ -77,11 +84,11 @@ export function createSaintDayRouter(
         timestamp: new Date().toISOString().slice(0, 10),
         data: {
           eventId: updatedContact.eventId,
-          eventDate: saintDayRequest.dataOnomastico,
+          eventDate: `${saintDayRequest.dataOnomastico}T00:00:00.000Z`,
           description: `Onomastico di ${updatedContact.nome} ${updatedContact.cognome}`,
           eventType: 'Onomastico',
         },
-      });
+      }, routingKey);
     } catch (error) {
       console.error('Contact saint day updated but RabbitMQ publish failed:', error);
       response.status(502).json({
@@ -92,7 +99,10 @@ export function createSaintDayRouter(
     }
 
     response.json({ id: updatedContact.eventId });
-  });
+  };
+
+  router.post('/', updateSaintDay(rabbitRoutingKeys.EventRoutingKey));
+  router.patch('/', updateSaintDay(rabbitRoutingKeys.EventUpdatedRoutingKey));
 
   return router;
 }

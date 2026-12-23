@@ -1,5 +1,8 @@
 import express, { type Express } from 'express';
-import { ContactMessagePublisher } from './rabbit/contact-message-publisher.js';
+import {
+  ContactMessagePublisher,
+  type RabbitRoutingKeys,
+} from './rabbit/contact-message-publisher.js';
 import { createContactsRouter } from './routes/contacts.js';
 import { createSaintDayRouter } from './routes/saint-day.js';
 import { ContactService } from './services/contact-service.js';
@@ -8,12 +11,14 @@ interface AppOptions {
   allowedOrigins: string[];
   contactService: ContactService;
   contactMessagePublisher: ContactMessagePublisher;
+  rabbitRoutingKeys: RabbitRoutingKeys;
 }
 
 export function createApp({
   allowedOrigins,
   contactService,
   contactMessagePublisher,
+  rabbitRoutingKeys,
 }: AppOptions): Express {
   const app = express();
 
@@ -40,11 +45,19 @@ export function createApp({
 
   app.use(
     '/contacts/saintday',
-    createSaintDayRouter(contactService, contactMessagePublisher),
+    createSaintDayRouter(
+      contactService,
+      contactMessagePublisher,
+      rabbitRoutingKeys,
+    ),
   );
   app.use(
     '/contacts',
-    createContactsRouter(contactService, contactMessagePublisher),
+    createContactsRouter(
+      contactService,
+      contactMessagePublisher,
+      rabbitRoutingKeys,
+    ),
   );
 
   return app;

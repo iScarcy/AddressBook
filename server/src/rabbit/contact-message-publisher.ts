@@ -7,7 +7,13 @@ export interface RabbitSettings {
   Password: string;
   EventExchange: string;
   EventRoutingKey: string;
+  EventUpdatedRoutingKey: string;
 }
+
+export type RabbitRoutingKeys = Pick<
+  RabbitSettings,
+  'EventRoutingKey' | 'EventUpdatedRoutingKey'
+>;
 
 export interface ContactCreatedEvent {
   timestamp: string;
@@ -31,26 +37,30 @@ export class ContactMessagePublisher {
       !settings.UserName ||
       !settings.Password ||
       !settings.EventExchange ||
-      !settings.EventRoutingKey
+      !settings.EventRoutingKey ||
+      !settings.EventUpdatedRoutingKey
     ) {
       throw new Error('Invalid RabbitSettings configuration');
     }
   }
 
-  async publish(message: ContactCreatedEvent): Promise<void> {
+  async publish(
+    message: ContactCreatedEvent,
+    routingKey: string,
+  ): Promise<void> {
     const channel = await this.getChannel();
     const content = Buffer.from(JSON.stringify(message));
 
     await new Promise<void>((resolve, reject) => {
       channel.publish(
         this.settings.EventExchange,
-        this.settings.EventRoutingKey,
+        routingKey,
         content,
         {
           contentType: 'application/json',
           persistent: true,
           timestamp: Date.now(),
-          type: this.settings.EventRoutingKey,
+          type: routingKey,
         },
         (error) => {
           if (error) {

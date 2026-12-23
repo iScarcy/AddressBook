@@ -23,6 +23,13 @@ export interface UpdatedSaintDayContact {
   cognome: string;
 }
 
+export interface UpdatedContact {
+  eventId: string;
+  nome: string;
+  cognome: string;
+  dataNascita: string;
+}
+
 export class DuplicateContactError extends Error {
   constructor() {
     super('A contact with the same name and surname already exists');
@@ -55,12 +62,30 @@ export class ContactService {
   async updateContact(
     id: ObjectId,
     fields: ContactFields,
-  ): Promise<boolean> {
-    const result = await this.contacts.updateOne(
+  ): Promise<UpdatedContact | null> {
+    const contact = await this.contacts.findOneAndUpdate(
       { _id: id },
       { $set: fields },
+      { returnDocument: 'after' },
     );
-    return result.matchedCount > 0;
+    if (!contact) {
+      return null;
+    }
+
+    if (
+      typeof contact.nome !== 'string' ||
+      typeof contact.cognome !== 'string' ||
+      typeof contact.dataNascita !== 'string'
+    ) {
+      throw new Error(`Contact ${id.toString()} is missing birthday details`);
+    }
+
+    return {
+      eventId: contact._id.toString(),
+      nome: contact.nome,
+      cognome: contact.cognome,
+      dataNascita: contact.dataNascita,
+    };
   }
 
   async deleteContact(id: ObjectId): Promise<boolean> {

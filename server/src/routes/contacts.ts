@@ -5,7 +5,10 @@ import {
   DuplicateContactError,
   type ContactFields,
 } from '../services/contact-service.js';
-import { ContactMessagePublisher } from '../rabbit/contact-message-publisher.js';
+import {
+  ContactMessagePublisher,
+  type RabbitRoutingKeys,
+} from '../rabbit/contact-message-publisher.js';
 
 const contactFieldNames = new Set<keyof ContactFields>([
   'nome',
@@ -52,6 +55,7 @@ function parseContactFields(value: unknown): ContactFields | null {
 export function createContactsRouter(
   contactService: ContactService,
   contactMessagePublisher: ContactMessagePublisher,
+  rabbitRoutingKeys: RabbitRoutingKeys,
 ): Router {
   const router = Router();
 
@@ -108,11 +112,11 @@ export function createContactsRouter(
         timestamp: new Date().toISOString().slice(0, 10),
         data: {
           eventId: id,
-          eventDate: fields.dataNascita,
+          eventDate: `${fields.dataNascita}T00:00:00.000Z`,
           description: `Compleanno di ${fields.nome} ${fields.cognome}`,
           eventType: 'Compleanno',
         },
-      });
+      }, rabbitRoutingKeys.EventRoutingKey);
     } catch (error) {
       console.error('Contact created but RabbitMQ publish failed:', error);
       response.status(502).json({
@@ -139,15 +143,35 @@ export function createContactsRouter(
     const contactObjectId = new ObjectId(id);
     const contactId = contactObjectId.toString();
 
+    let updated;
     try {
-      const updated = await contactService.updateContact(contactObjectId, fields);
-      if (!updated) {
-        response.status(404).json({ error: 'Contact not found' });
-        return;
-      }
+      updated = await contactService.updateContact(contactObjectId, fields);
     } catch (error) {
       console.error('Unable to update contact in MongoDB:', error);
       response.status(500).json({ error: 'Unable to update contact' });
+      return;
+    }
+    if (!updated) {
+      response.status(404).json({ error: 'Contact not found' });
+      return;
+    }
+
+    try {
+      await contactMessagePublisher.publish({
+        timestamp: new Date().toISOString().slice(0, 10),
+        data: {
+          eventId: updated.eventId,
+          eventDate: `${updated.dataNascita}T00:00:00.000Z`,
+          description: `Compleanno di ${updated.nome} ${updated.cognome}`,
+          eventType: 'Compleanno',
+        },
+      }, rabbitRoutingKeys.EventUpdatedRoutingKey);
+    } catch (error) {
+      console.error('Contact updated but RabbitMQ publish failed:', error);
+      response.status(502).json({
+        error: 'Contact updated but its message could not be published',
+        id: contactId,
+      });
       return;
     }
 

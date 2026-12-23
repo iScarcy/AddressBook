@@ -38,6 +38,10 @@ async function startServer(): Promise<void> {
     allowedOrigins: settings.AllowedOrigins,
     contactService,
     contactMessagePublisher,
+    rabbitRoutingKeys: {
+      EventRoutingKey: settings.RabbitSettings.EventRoutingKey,
+      EventUpdatedRoutingKey: settings.RabbitSettings.EventUpdatedRoutingKey,
+    },
   });
 
   app.listen(settings.Port, () => {
