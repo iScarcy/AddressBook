@@ -9,6 +9,7 @@ import {
   ContactMessagePublisher,
   type RabbitRoutingKeys,
 } from '../rabbit/contact-message-publisher.js';
+import { getErrorType, logger } from '../logging/logger.js';
 
 const contactFieldNames = new Set<keyof ContactFields>([
   'nome',
@@ -66,9 +67,16 @@ export function createContactsRouter(
         ...contact,
         id: _id.toString(),
       }));
+      logger.info({
+        'event.name': 'contacts.list.succeeded',
+        contactCount: contactsWithIds.length,
+      }, 'Contacts retrieved');
       response.json(contactsWithIds);
     } catch (error) {
-      console.error('Unable to retrieve contacts from MongoDB:', error);
+      logger.error({
+        'event.name': 'contacts.list.failed',
+        'error.type': getErrorType(error),
+      }, 'Unable to retrieve contacts from MongoDB');
       response.status(500).json({ error: 'Unable to retrieve contacts' });
     }
   });
@@ -76,6 +84,10 @@ export function createContactsRouter(
   router.post('/', async (request, response) => {
     const fields = parseContactFields(request.body);
     if (!fields) {
+      logger.warn({
+        'event.name': 'contacts.create.rejected',
+        reason: 'invalid_fields',
+      }, 'Contact creation request rejected');
       response.status(400).json({ error: 'Invalid contact fields' });
       return;
     }
@@ -87,6 +99,10 @@ export function createContactsRouter(
       typeof fields.dataNascita !== 'string' ||
       !fields.dataNascita.trim()
     ) {
+      logger.warn({
+        'event.name': 'contacts.create.rejected',
+        reason: 'missing_required_fields',
+      }, 'Contact creation request rejected');
       response.status(400).json({
         error: 'nome, cognome, and dataNascita are required to create a birthday event',
       });
@@ -98,11 +114,17 @@ export function createContactsRouter(
       id = await contactService.createContact(fields);
     } catch (error) {
       if (error instanceof DuplicateContactError) {
+        logger.warn({
+          'event.name': 'contacts.create.conflict',
+        }, 'Duplicate contact rejected');
         response.status(409).json({ error: error.message });
         return;
       }
 
-      console.error('Unable to create contact in MongoDB:', error);
+      logger.error({
+        'event.name': 'contacts.create.failed',
+        'error.type': getErrorType(error),
+      }, 'Unable to create contact in MongoDB');
       response.status(500).json({ error: 'Unable to create contact' });
       return;
     }
@@ -118,7 +140,12 @@ export function createContactsRouter(
         },
       }, rabbitRoutingKeys.EventRoutingKey);
     } catch (error) {
-      console.error('Contact created but RabbitMQ publish failed:', error);
+      logger.error({
+        'event.name': 'contacts.create.publish_failed',
+        'error.type': getErrorType(error),
+        'messaging.rabbitmq.destination.routing_key':
+          rabbitRoutingKeys.EventRoutingKey,
+      }, 'Contact created but RabbitMQ publish failed');
       response.status(502).json({
         error: 'Contact created but its message could not be published',
         id,
@@ -126,6 +153,11 @@ export function createContactsRouter(
       return;
     }
 
+    logger.info({
+      'event.name': 'contacts.create.succeeded',
+      'messaging.rabbitmq.destination.routing_key':
+        rabbitRoutingKeys.EventRoutingKey,
+    }, 'Contact created and event published');
     response.status(201).json({ id });
   });
 
@@ -133,10 +165,18 @@ export function createContactsRouter(
     const { id } = request.params;
     const fields = parseContactFields(request.body);
     if (!ObjectId.isValid(id)) {
+      logger.warn({
+        'event.name': 'contacts.update.rejected',
+        reason: 'invalid_id',
+      }, 'Contact update request rejected');
       response.status(400).json({ error: 'Invalid contact id' });
       return;
     }
     if (!fields) {
+      logger.warn({
+        'event.name': 'contacts.update.rejected',
+        reason: 'invalid_fields',
+      }, 'Contact update request rejected');
       response.status(400).json({ error: 'Invalid contact fields' });
       return;
     }
@@ -147,11 +187,17 @@ export function createContactsRouter(
     try {
       updated = await contactService.updateContact(contactObjectId, fields);
     } catch (error) {
-      console.error('Unable to update contact in MongoDB:', error);
+      logger.error({
+        'event.name': 'contacts.update.failed',
+        'error.type': getErrorType(error),
+      }, 'Unable to update contact in MongoDB');
       response.status(500).json({ error: 'Unable to update contact' });
       return;
     }
     if (!updated) {
+      logger.warn({
+        'event.name': 'contacts.update.not_found',
+      }, 'Contact update requested for an unknown contact');
       response.status(404).json({ error: 'Contact not found' });
       return;
     }
@@ -167,7 +213,12 @@ export function createContactsRouter(
         },
       }, rabbitRoutingKeys.EventUpdatedRoutingKey);
     } catch (error) {
-      console.error('Contact updated but RabbitMQ publish failed:', error);
+      logger.error({
+        'event.name': 'contacts.update.publish_failed',
+        'error.type': getErrorType(error),
+        'messaging.rabbitmq.destination.routing_key':
+          rabbitRoutingKeys.EventUpdatedRoutingKey,
+      }, 'Contact updated but RabbitMQ publish failed');
       response.status(502).json({
         error: 'Contact updated but its message could not be published',
         id: contactId,
@@ -175,12 +226,21 @@ export function createContactsRouter(
       return;
     }
 
+    logger.info({
+      'event.name': 'contacts.update.succeeded',
+      'messaging.rabbitmq.destination.routing_key':
+        rabbitRoutingKeys.EventUpdatedRoutingKey,
+    }, 'Contact updated and event published');
     response.json({ id: contactId });
   });
 
   router.delete('/:id', async (request, response) => {
     const { id } = request.params;
     if (!ObjectId.isValid(id)) {
+      logger.warn({
+        'event.name': 'contacts.delete.rejected',
+        reason: 'invalid_id',
+      }, 'Contact deletion request rejected');
       response.status(400).json({ error: 'Invalid contact id' });
       return;
     }
@@ -190,15 +250,24 @@ export function createContactsRouter(
     try {
       const deleted = await contactService.deleteContact(contactObjectId);
       if (!deleted) {
+        logger.warn({
+          'event.name': 'contacts.delete.not_found',
+        }, 'Contact deletion requested for an unknown contact');
         response.status(404).json({ error: 'Contact not found' });
         return;
       }
     } catch (error) {
-      console.error('Unable to delete contact from MongoDB:', error);
+      logger.error({
+        'event.name': 'contacts.delete.failed',
+        'error.type': getErrorType(error),
+      }, 'Unable to delete contact from MongoDB');
       response.status(500).json({ error: 'Unable to delete contact' });
       return;
     }
 
+    logger.info({
+      'event.name': 'contacts.delete.succeeded',
+    }, 'Contact deleted');
     response.sendStatus(204);
   });
 

@@ -2,10 +2,17 @@
 import { z } from "zod";
 
 export const contactSchema = z.object({
-  nome: z.string().min(2, "Inserisci almeno 2 caratteri"),
-  cognome: z.string().min(2, "Inserisci almeno 2 caratteri"),
-  email: z.string().email("Inserisci un indirizzo email valido"),
+  nome: z.string().trim().min(1, "Il nome è obbligatorio"),
+  cognome: z.string().trim().min(1, "Il cognome è obbligatorio"),
   dataNascita: z.string().min(1, "La data di nascita è obbligatoria"),
+  luogoNascita: z.string(),
+  sesso: z.string(),
+  dataOnomastico: z.string().optional(),
+  email: z
+    .string()
+    .email("Inserisci un indirizzo email valido")
+    .or(z.literal("")),
+  cell: z.string(),
 });
 
 export type ContactFormValues = z.infer<typeof contactSchema>;

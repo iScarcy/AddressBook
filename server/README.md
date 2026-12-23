@@ -43,3 +43,27 @@ The server listens on the port configured by `Port` in `appsettings.json`
 
 Add the frontend origins allowed to call the API to the `AllowedOrigins` array
 in `appsettings.json`.
+
+## Centralized logging
+
+The API writes structured Pino logs to the console and exports them in batches
+over OTLP/HTTP to Grafana Alloy. The OpenTelemetry resource uses
+`service.name=address-book-api` by default. Configure the deployment with:
+
+```sh
+OTEL_SERVICE_NAME=address-book-api
+OTEL_EXPORTER_OTLP_ENDPOINT=http://<ALLOY_HOST>:4318
+OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+OTEL_RESOURCE_ATTRIBUTES=deployment.environment.name=development,service.version=1.0.0
+LOG_LEVEL=info
+```
+
+The OTLP exporter appends the standard `/v1/logs` path. `LOG_LEVEL` is optional;
+Pino defaults to `info`. The service continues serving requests if Alloy is
+unavailable, but logs may be lost if the bounded export buffer fills. On
+`SIGINT` or `SIGTERM`, the API closes its server connections and flushes
+pending logs during shutdown.
+
+Endpoint logs include operation names, outcomes, and safe error types. They do
+not include contact fields, request bodies, credentials, or full RabbitMQ
+messages.

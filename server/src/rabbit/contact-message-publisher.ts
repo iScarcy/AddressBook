@@ -1,4 +1,5 @@
 import { connect, type ChannelModel, type ConfirmChannel } from 'amqplib';
+import { getErrorType, logger } from '../logging/logger.js';
 
 export interface RabbitSettings {
   HostName: string;
@@ -74,6 +75,16 @@ export class ContactMessagePublisher {
     });
   }
 
+  async close(): Promise<void> {
+    const connection = this.connection;
+    if (!connection) {
+      return;
+    }
+
+    this.reset(connection);
+    await connection.close();
+  }
+
   private getChannel(): Promise<ConfirmChannel> {
     if (!this.channelPromise) {
       const channelPromise = this.createChannel();
@@ -99,7 +110,10 @@ export class ContactMessagePublisher {
     });
     this.connection = connection;
     connection.on('error', (error: Error) => {
-      console.error('RabbitMQ connection error:', error);
+      logger.error({
+        'event.name': 'rabbitmq.connection.error',
+        'error.type': getErrorType(error),
+      }, 'RabbitMQ connection error');
       this.reset(connection);
     });
     connection.on('close', () => this.reset(connection));
@@ -107,7 +121,10 @@ export class ContactMessagePublisher {
     try {
       const channel = await connection.createConfirmChannel();
       channel.on('error', (error: Error) => {
-        console.error('RabbitMQ channel error:', error);
+        logger.error({
+          'event.name': 'rabbitmq.channel.error',
+          'error.type': getErrorType(error),
+        }, 'RabbitMQ channel error');
         this.reset(connection);
       });
       channel.on('close', () => this.reset(connection));
@@ -120,7 +137,10 @@ export class ContactMessagePublisher {
     } catch (error) {
       this.reset(connection);
       await connection.close().catch((closeError: unknown) => {
-        console.error('Unable to close RabbitMQ connection:', closeError);
+        logger.error({
+          'event.name': 'rabbitmq.connection.close_failed',
+          'error.type': getErrorType(closeError),
+        }, 'Unable to close RabbitMQ connection');
       });
       throw error;
     }

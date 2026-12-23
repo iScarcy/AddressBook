@@ -14,12 +14,12 @@ import {
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { columns } from "./contacts-columns";
-import { features } from "./contacts-columns"
+import { features } from "./contacts-columns";
 import { useState } from "react";
-import { Eye } from "lucide-react";
+import { Eye, Pencil, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { ContactDialog } from "./contact-dialog";
+import { ContactDialog, type ContactDialogMode } from "./contact-dialog";
 import type { Contact } from "../types/contact";
 
 export const ContactsTable = ({ contacts }: { contacts: Contact[] }) => {
@@ -29,6 +29,13 @@ export const ContactsTable = ({ contacts }: { contacts: Contact[] }) => {
   useState<Contact | null>(null);
 
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [dialogMode, setDialogMode] = useState<ContactDialogMode>("view");
+
+  const openDialog = (mode: ContactDialogMode, contact: Contact | null) => {
+    setSelectedContact(contact);
+    setDialogMode(mode);
+    setDialogOpen(true);
+  };
 
   const table = useTable({
     features,
@@ -51,13 +58,17 @@ export const ContactsTable = ({ contacts }: { contacts: Contact[] }) => {
   return (
       <div className="space-y-4">
         {/* Ricerca */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <Input
             placeholder="Cerca un contatto..."
             value={globalFilter}
             onChange={(event) => setGlobalFilter(event.target.value)}
             className="max-w-sm bg-card"
           />
+          <Button onClick={() => openDialog("create", null)}>
+            <Plus aria-hidden="true" />
+            Nuovo contatto
+          </Button>
         </div>
 
         <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
@@ -75,7 +86,7 @@ export const ContactsTable = ({ contacts }: { contacts: Contact[] }) => {
                       )}
                 </TableHead>
               ))}
-              <TableHead className="w-[80px]">
+              <TableHead className="w-[112px]">
                 Azioni
               </TableHead>
             </TableRow>
@@ -102,17 +113,24 @@ export const ContactsTable = ({ contacts }: { contacts: Contact[] }) => {
               ))}
 
               <TableCell className="px-5 py-4 text-center align-middle">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Visualizza contatto"
-                  onClick={() => {
-                    setSelectedContact(row.original);
-                    setDialogOpen(true);
-                  }}
-                >
-                  <Eye className="h-5 w-5 text-muted-foreground" />
-                </Button>
+                <div className="flex justify-center gap-1">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Visualizza ${row.original.nome} ${row.original.cognome}`}
+                    onClick={() => openDialog("view", row.original)}
+                  >
+                    <Eye className="h-5 w-5 text-muted-foreground" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Modifica ${row.original.nome} ${row.original.cognome}`}
+                    onClick={() => openDialog("edit", row.original)}
+                  >
+                    <Pencil className="h-5 w-5 text-muted-foreground" />
+                  </Button>
+                </div>
               </TableCell>
             </TableRow>
           ))
@@ -181,7 +199,7 @@ export const ContactsTable = ({ contacts }: { contacts: Contact[] }) => {
       <ContactDialog
           open={dialogOpen}
           contact={selectedContact}
-        
+          mode={dialogMode}
           onOpenChange={setDialogOpen}
         />
     </div>

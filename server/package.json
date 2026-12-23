@@ -4,14 +4,22 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
+    "dev": "node --import tsx --import ./src/logging/register-hook.ts --watch src/index.ts",
     "build": "tsc",
-    "start": "node dist/index.js"
+    "start": "node --import ./dist/logging/register-hook.js dist/index.js"
+  },
+  "engines": {
+    "node": ">=22.15.0"
   },
   "dependencies": {
+    "@opentelemetry/exporter-logs-otlp-http": "^0.303.0",
+    "@opentelemetry/instrumentation-pino": "^0.73.0",
+    "@opentelemetry/sdk-logs": "^3.2.0",
+    "@opentelemetry/sdk-node": "^0.303.0",
     "amqplib": "^2.4.4",
     "express": "^5.1.0",
-    "mongodb": "^7.10.0"
+    "mongodb": "^7.10.0",
+    "pino": "^10.4.0"
   },
   "devDependencies": {
     "@types/amqplib": "^0.10.8",

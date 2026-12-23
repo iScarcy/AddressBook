@@ -5,6 +5,7 @@ import {
   type RabbitRoutingKeys,
 } from '../rabbit/contact-message-publisher.js';
 import { ContactService } from '../services/contact-service.js';
+import { getErrorType, logger } from '../logging/logger.js';
 
 interface SaintDayRequest {
   eventID: string;
@@ -57,6 +58,10 @@ export function createSaintDayRouter(
   ) => {
     const saintDayRequest = parseSaintDayRequest(request.body);
     if (!saintDayRequest) {
+      logger.warn({
+        'event.name': 'contacts.saintday.update.rejected',
+        reason: 'invalid_fields',
+      }, 'Saint day update request rejected');
       response.status(400).json({
         error: 'Body must contain a valid eventID and dataOnomastico in YYYY-MM-DD format',
       });
@@ -70,11 +75,17 @@ export function createSaintDayRouter(
         saintDayRequest.dataOnomastico,
       );
     } catch (error) {
-      console.error('Unable to update contact saint day in MongoDB:', error);
+      logger.error({
+        'event.name': 'contacts.saintday.update.failed',
+        'error.type': getErrorType(error),
+      }, 'Unable to update contact saint day in MongoDB');
       response.status(500).json({ error: 'Unable to update contact saint day' });
       return;
     }
     if (!updatedContact) {
+      logger.warn({
+        'event.name': 'contacts.saintday.update.not_found',
+      }, 'Saint day update requested for an unknown contact');
       response.status(404).json({ error: 'Contact not found' });
       return;
     }
@@ -90,7 +101,11 @@ export function createSaintDayRouter(
         },
       }, routingKey);
     } catch (error) {
-      console.error('Contact saint day updated but RabbitMQ publish failed:', error);
+      logger.error({
+        'event.name': 'contacts.saintday.update.publish_failed',
+        'error.type': getErrorType(error),
+        'messaging.rabbitmq.destination.routing_key': routingKey,
+      }, 'Contact saint day updated but RabbitMQ publish failed');
       response.status(502).json({
         error: 'Contact saint day updated but its message could not be published',
         id: updatedContact.eventId,
@@ -98,6 +113,10 @@ export function createSaintDayRouter(
       return;
     }
 
+    logger.info({
+      'event.name': 'contacts.saintday.update.succeeded',
+      'messaging.rabbitmq.destination.routing_key': routingKey,
+    }, 'Contact saint day updated and event published');
     response.json({ id: updatedContact.eventId });
   };
 
