@@ -16,13 +16,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 import type { Contact } from "../types/contact";
-import { formatDate } from "@/lib/date-utils";
 import {
   contactSchema,
   type ContactFormValues,
 } from "../schemas/contact-schema";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 
-export type ContactDialogMode = "view" | "create" | "edit";
+export type ContactDialogMode = "create" | "edit";
 
 type ContactDialogProps = {
   open: boolean;
@@ -73,8 +80,6 @@ export function ContactDialog({
     resolver: zodResolver(contactSchema),
     defaultValues: getFormValues(contact),
   });
-  const isReadOnly = mode === "view";
-
   useEffect(() => {
     if (open) {
       form.reset(getFormValues(contact));
@@ -87,18 +92,56 @@ export function ContactDialog({
     onSubmit?.(values);
   };
 
-  const title =
-    mode === "create"
-      ? "Nuovo contatto"
-      : mode === "edit"
-        ? "Modifica contatto"
-        : "Dettaglio contatto";
+  const title = mode === "create" ? "Nuovo contatto" : "Modifica contatto";
   const description =
     mode === "create"
       ? "Inserisci le informazioni del nuovo contatto."
-      : mode === "edit"
-        ? "Modifica le informazioni del contatto."
-        : "Informazioni complete del contatto selezionato.";
+      : "Modifica le informazioni del contatto.";
+
+  const formContent = (
+    <form
+      id="contact-form"
+      className="space-y-4"
+      noValidate
+      onSubmit={form.handleSubmit(handleSubmit)}
+    >
+      <div className="grid grid-cols-1 gap-4 py-2 sm:grid-cols-2">
+        <FormField id="nome" label="Nome" required error={form.formState.errors.nome?.message} registration={form.register("nome")} />
+        <FormField id="cognome" label="Cognome" required error={form.formState.errors.cognome?.message} registration={form.register("cognome")} />
+        <FormField id="dataNascita" label="Data di nascita" type="date" required error={form.formState.errors.dataNascita?.message} registration={form.register("dataNascita")} />
+        <FormField id="luogoNascita" label="Città" error={form.formState.errors.luogoNascita?.message} registration={form.register("luogoNascita")} />
+        <FormSelect id="sesso" label="Sesso" error={form.formState.errors.sesso?.message} registration={form.register("sesso")} options={[
+          { value: "", label: "Seleziona il sesso" },
+          { value: "M", label: "Maschio" },
+          { value: "F", label: "Femmina" },
+        ]} />
+        <FormField id="dataOnomastico" label="Data onomastico" type="date" error={form.formState.errors.dataOnomastico?.message} registration={form.register("dataOnomastico")} />
+        <FormField id="email" label="Email" type="email" error={form.formState.errors.email?.message} registration={form.register("email")} />
+        <FormField id="cell" label="Telefono" type="tel" error={form.formState.errors.cell?.message} registration={form.register("cell")} />
+      </div>
+      {submitError && <p className="text-sm text-destructive" role="alert">{submitError}</p>}
+    </form>
+  );
+
+  if (mode === "edit" && contact) {
+    return (
+      <Sheet open={open} onOpenChange={onOpenChange}>
+        <SheetContent>
+          <SheetHeader>
+            <SheetTitle>{title}</SheetTitle>
+            <SheetDescription>{description}</SheetDescription>
+          </SheetHeader>
+          {formContent}
+          <SheetFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Annulla</Button>
+            <Button type="submit" disabled={isSubmitting} onClick={form.handleSubmit(handleSubmit)}>
+              {isSubmitting ? "Salvataggio in corso..." : "Salva modifiche"}
+            </Button>
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
+    );
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -108,121 +151,8 @@ export function ContactDialog({
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
 
-        {isReadOnly && contact ? (
-          <>
-            <div className="grid grid-cols-2 gap-4 py-4">
-              <DetailItem label="Nome" value={contact.nome} />
-              <DetailItem label="Cognome" value={contact.cognome} />
-              <DetailItem label="Città" value={contact.luogoNascita} />
-              <DetailItem
-                label="Data di nascita"
-                value={formatDate(contact.dataNascita)}
-              />
-              <DetailItem
-                label="Sesso"
-                value={
-                  contact.sesso === "M"
-                    ? "Maschio"
-                    : contact.sesso === "F"
-                      ? "Femmina"
-                      : contact.sesso
-                }
-              />
-              <DetailItem
-                label="Data onomastico"
-                value={formatDate(contact.dataOnomastico)}
-              />
-              <DetailItem label="Email" value={contact.email} />
-              <DetailItem label="Telefono" value={contact.cell} />
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => onOpenChange(false)}>
-                Chiudi
-              </Button>
-            </DialogFooter>
-          </>
-        ) : (
-          <form
-            className="space-y-4"
-            noValidate
-            onSubmit={form.handleSubmit(handleSubmit)}
-          >
-            <div className="grid grid-cols-1 gap-4 py-2 sm:grid-cols-2">
-              <FormField
-                id="nome"
-                label="Nome"
-                required
-                error={form.formState.errors.nome?.message}
-                registration={form.register("nome")}
-              />
-              <FormField
-                id="cognome"
-                label="Cognome"
-                required
-                error={form.formState.errors.cognome?.message}
-                registration={form.register("cognome")}
-              />
-              <FormField
-                id="dataNascita"
-                label="Data di nascita"
-                type="date"
-                required
-                error={form.formState.errors.dataNascita?.message}
-                registration={form.register("dataNascita")}
-              />
-              <FormField
-                id="luogoNascita"
-                label="Città"
-                error={form.formState.errors.luogoNascita?.message}
-                registration={form.register("luogoNascita")}
-              />
-              <FormSelect
-                id="sesso"
-                label="Sesso"
-                error={form.formState.errors.sesso?.message}
-                registration={form.register("sesso")}
-                options={[
-                  { value: "", label: "Seleziona il sesso" },
-                  { value: "M", label: "Maschio" },
-                  { value: "F", label: "Femmina" },
-                ]}
-              />
-              <FormField
-                id="dataOnomastico"
-                label="Data onomastico"
-                type="date"
-                disabled={mode === "create"}
-                error={form.formState.errors.dataOnomastico?.message}
-                registration={form.register("dataOnomastico")}
-              />
-              <FormField
-                id="email"
-                label="Email"
-                type="email"
-                error={form.formState.errors.email?.message}
-                registration={form.register("email")}
-              />
-              <FormField
-                id="cell"
-                label="Telefono"
-                type="tel"
-                error={form.formState.errors.cell?.message}
-                registration={form.register("cell")}
-              />
-            </div>
-
-            {!onSubmit && (
-              <p className="text-sm text-muted-foreground" role="status">
-                Il salvataggio non è ancora collegato: i dati non verranno salvati.
-              </p>
-            )}
-            {submitError && (
-              <p className="text-sm text-destructive" role="alert">
-                {submitError}
-              </p>
-            )}
-
-            <DialogFooter>
+        {formContent}
+        <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
@@ -230,27 +160,16 @@ export function ContactDialog({
               >
                 Annulla
               </Button>
-              <Button type="submit" disabled={isSubmitting}>
+              <Button type="submit" form="contact-form" disabled={isSubmitting}>
                 {isSubmitting
                   ? "Creazione in corso..."
                   : mode === "create"
                     ? "Crea contatto"
                     : "Salva modifiche"}
               </Button>
-            </DialogFooter>
-          </form>
-        )}
+        </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function DetailItem({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="font-medium">{value || "—"}</p>
-    </div>
   );
 }
 

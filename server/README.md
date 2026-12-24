@@ -6,8 +6,6 @@ settings from `appsettings.json` and exposes these endpoints:
 - `GET /contacts` returns every contact, with MongoDB `_id` exposed as `id`.
 - `POST /contacts` inserts a contact and returns `201` with its generated `id`.
   It returns `409` when a contact with the same `nome` and `cognome` already exists.
-- `POST /contacts/saintday` updates a contact's `dataOnomastico` by MongoDB ID
-  and publishes an `Onomastico` event.
 - `PATCH /contacts/:id` updates the supplied contact fields.
 - `DELETE /contacts/:id` deletes the contact.
 
@@ -25,9 +23,10 @@ rejected because those fields are required for the event. A RabbitMQ publish
 failure returns `502` and includes the contact ID, since the MongoDB insert has
 already completed.
 
-`POST /contacts/saintday` expects `eventID` (the MongoDB `_id`) and
-`dataOnomastico` in `YYYY-MM-DD` format. A RabbitMQ publish failure returns
-`502`; the date update has already completed.
+`dataOnomastico` is managed by `POST /contacts` and `PATCH /contacts/:id`.
+If present, an additional `Onomastico` event is published after the birthday
+event. A RabbitMQ publish failure returns `502`; the database update or insert
+has already completed.
 
 Run the API from this directory:
 

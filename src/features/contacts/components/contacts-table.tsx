@@ -17,7 +17,7 @@ import { columns } from "./contacts-columns";
 import { features } from "./contacts-columns";
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -35,13 +35,26 @@ import type { Contact } from "../types/contact";
 import {
   createContactAsync,
   resetContactCreationState,
+  updateContactAsync,
+  deleteContactAsync,
 } from "@/store/contactsSlice";
 import type { AppDispatch, RootState } from "@/store/store";
 import type { ContactFormValues } from "../schemas/contact-schema";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { CircleCheck, CircleX, TriangleAlert } from "lucide-react";
 
 export const ContactsTable = ({ contacts }: { contacts: Contact[] }) => {
   const dispatch = useDispatch<AppDispatch>();
-  const { createStatus, createError, createWarning } = useSelector(
+  const {
+    createStatus,
+    createError,
+    createWarning,
+    updateStatus,
+    updateError,
+    updateWarning,
+    deleteStatus,
+    deleteError,
+  } = useSelector(
     (state: RootState) => state.contacts
   );
   const [globalFilter, setGlobalFilter] = useState("");
@@ -50,7 +63,7 @@ export const ContactsTable = ({ contacts }: { contacts: Contact[] }) => {
   useState<Contact | null>(null);
 
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [dialogMode, setDialogMode] = useState<ContactDialogMode>("view");
+  const [dialogMode, setDialogMode] = useState<ContactDialogMode>("create");
   const [contactToDelete, setContactToDelete] = useState<Contact | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
@@ -67,6 +80,23 @@ export const ContactsTable = ({ contacts }: { contacts: Contact[] }) => {
     const result = await dispatch(createContactAsync(values));
     if (createContactAsync.fulfilled.match(result)) {
       setDialogOpen(false);
+    }
+  };
+
+  const handleUpdateContact = async (values: ContactFormValues) => {
+    if (!selectedContact) return;
+    const result = await dispatch(updateContactAsync({ id: selectedContact.id, values }));
+    if (updateContactAsync.fulfilled.match(result)) {
+      setDialogOpen(false);
+    }
+  };
+
+  const handleDeleteContact = async () => {
+    if (!contactToDelete) return;
+    const result = await dispatch(deleteContactAsync(contactToDelete.id));
+    if (deleteContactAsync.fulfilled.match(result)) {
+      setDeleteDialogOpen(false);
+      setContactToDelete(null);
     }
   };
 
@@ -90,10 +120,49 @@ export const ContactsTable = ({ contacts }: { contacts: Contact[] }) => {
 
   return (
       <div className="space-y-4">
-        {createWarning && (
-          <p className="text-sm text-amber-700" role="status">
-            {createWarning}
-          </p>
+        {createStatus === "succeeded" && (
+          <Alert variant="success">
+            <CircleCheck className="h-4 w-4" />
+            <AlertTitle>Contatto creato</AlertTitle>
+            <AlertDescription>
+              {createWarning ?? "Il nuovo contatto è stato salvato correttamente."}
+            </AlertDescription>
+          </Alert>
+        )}
+        {createStatus === "failed" && (
+          <Alert variant="destructive">
+            <CircleX className="h-4 w-4" />
+            <AlertTitle>Creazione non riuscita</AlertTitle>
+            <AlertDescription>{createError}</AlertDescription>
+          </Alert>
+        )}
+        {updateStatus === "succeeded" && (
+          <Alert variant={updateWarning ? "default" : "success"}>
+            {updateWarning ? <TriangleAlert className="h-4 w-4" /> : <CircleCheck className="h-4 w-4" />}
+            <AlertTitle>Contatto aggiornato</AlertTitle>
+            <AlertDescription>{updateWarning ?? "Le modifiche sono state salvate correttamente."}</AlertDescription>
+          </Alert>
+        )}
+        {updateStatus === "failed" && (
+          <Alert variant="destructive">
+            <CircleX className="h-4 w-4" />
+            <AlertTitle>Modifica non riuscita</AlertTitle>
+            <AlertDescription>{updateError}</AlertDescription>
+          </Alert>
+        )}
+        {deleteStatus === "succeeded" && (
+          <Alert variant="success">
+            <CircleCheck className="h-4 w-4" />
+            <AlertTitle>Contatto eliminato</AlertTitle>
+            <AlertDescription>Il contatto è stato eliminato correttamente.</AlertDescription>
+          </Alert>
+        )}
+        {deleteStatus === "failed" && (
+          <Alert variant="destructive">
+            <CircleX className="h-4 w-4" />
+            <AlertTitle>Eliminazione non riuscita</AlertTitle>
+            <AlertDescription>{deleteError}</AlertDescription>
+          </Alert>
         )}
         {/* Ricerca */}
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -152,14 +221,6 @@ export const ContactsTable = ({ contacts }: { contacts: Contact[] }) => {
 
               <TableCell className="px-5 py-4 text-center align-middle">
                 <div className="flex justify-center gap-1">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Visualizza ${row.original.nome} ${row.original.cognome}`}
-                    onClick={() => openDialog("view", row.original)}
-                  >
-                    <Eye className="h-5 w-5 text-muted-foreground" />
-                  </Button>
                   <Button
                     variant="ghost"
                     size="icon"
@@ -251,9 +312,13 @@ export const ContactsTable = ({ contacts }: { contacts: Contact[] }) => {
           contact={selectedContact}
           mode={dialogMode}
           onOpenChange={setDialogOpen}
-          onSubmit={dialogMode === "create" ? handleCreateContact : undefined}
-          isSubmitting={dialogMode === "create" && createStatus === "loading"}
-          submitError={dialogMode === "create" ? createError : null}
+          onSubmit={dialogMode === "create" ? handleCreateContact : handleUpdateContact}
+          isSubmitting={
+            dialogMode === "create"
+              ? createStatus === "loading"
+              : updateStatus === "loading"
+          }
+          submitError={dialogMode === "create" ? createError : updateError}
         />
       <AlertDialog
         open={deleteDialogOpen}
@@ -272,14 +337,17 @@ export const ContactsTable = ({ contacts }: { contacts: Contact[] }) => {
                   ? `${contactToDelete.nome} ${contactToDelete.cognome}`
                   : "questo contatto"}
               </span>
-              ? La cancellazione non è ancora collegata e il contatto non verrà
-              eliminato.
+              ?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Annulla</AlertDialogCancel>
-            <AlertDialogAction variant="destructive">
-              Elimina
+            <AlertDialogAction
+              variant="destructive"
+              disabled={deleteStatus === "loading"}
+              onClick={handleDeleteContact}
+            >
+              {deleteStatus === "loading" ? "Eliminazione..." : "Elimina"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

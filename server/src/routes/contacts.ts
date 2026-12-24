@@ -53,6 +53,18 @@ function parseContactFields(value: unknown): ContactFields | null {
   return fields;
 }
 
+function isDateOnly(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+
+  const parsedDate = new Date(`${value}T00:00:00.000Z`);
+  return (
+    !Number.isNaN(parsedDate.getTime()) &&
+    parsedDate.toISOString().slice(0, 10) === value
+  );
+}
+
 export function createContactsRouter(
   contactService: ContactService,
   contactMessagePublisher: ContactMessagePublisher,
@@ -97,7 +109,11 @@ export function createContactsRouter(
       typeof fields.cognome !== 'string' ||
       !fields.cognome.trim() ||
       typeof fields.dataNascita !== 'string' ||
-      !fields.dataNascita.trim()
+      !fields.dataNascita.trim() ||
+      !isDateOnly(fields.dataNascita) ||
+      (fields.dataOnomastico !== undefined &&
+        fields.dataOnomastico !== null &&
+        (!isDateOnly(fields.dataOnomastico)))
     ) {
       logger.warn({
         'event.name': 'contacts.create.rejected',
@@ -153,6 +169,32 @@ export function createContactsRouter(
       return;
     }
 
+    if (typeof fields.dataOnomastico === 'string' && fields.dataOnomastico.trim()) {
+      try {
+        await contactMessagePublisher.publish({
+          timestamp: new Date().toISOString().slice(0, 10),
+          data: {
+            eventId: id,
+            eventDate: `${fields.dataOnomastico}T00:00:00.000Z`,
+            description: `Onomastico di ${fields.nome} ${fields.cognome}`,
+            eventType: 'Onomastico',
+          },
+        }, rabbitRoutingKeys.EventRoutingKey);
+      } catch (error) {
+        logger.error({
+          'event.name': 'contacts.create.saintday_publish_failed',
+          'error.type': getErrorType(error),
+          'messaging.rabbitmq.destination.routing_key':
+            rabbitRoutingKeys.EventRoutingKey,
+        }, 'Contact created but saint-day RabbitMQ publish failed');
+        response.status(502).json({
+          error: 'Contact created but its saint-day message could not be published',
+          id,
+        });
+        return;
+      }
+    }
+
     logger.info({
       'event.name': 'contacts.create.succeeded',
       'messaging.rabbitmq.destination.routing_key':
@@ -178,6 +220,21 @@ export function createContactsRouter(
         reason: 'invalid_fields',
       }, 'Contact update request rejected');
       response.status(400).json({ error: 'Invalid contact fields' });
+      return;
+    }
+    if (
+      (fields.dataNascita !== undefined && !isDateOnly(fields.dataNascita)) ||
+      (fields.dataOnomastico !== undefined &&
+        fields.dataOnomastico !== null &&
+        !isDateOnly(fields.dataOnomastico))
+    ) {
+      logger.warn({
+        'event.name': 'contacts.update.rejected',
+        reason: 'invalid_dates',
+      }, 'Contact update request rejected');
+      response.status(400).json({
+        error: 'Dates must use the YYYY-MM-DD format',
+      });
       return;
     }
     const contactObjectId = new ObjectId(id);
@@ -224,6 +281,32 @@ export function createContactsRouter(
         id: contactId,
       });
       return;
+    }
+
+    if (updated.dataOnomastico) {
+      try {
+        await contactMessagePublisher.publish({
+          timestamp: new Date().toISOString().slice(0, 10),
+          data: {
+            eventId: updated.eventId,
+            eventDate: `${updated.dataOnomastico}T00:00:00.000Z`,
+            description: `Onomastico di ${updated.nome} ${updated.cognome}`,
+            eventType: 'Onomastico',
+          },
+        }, rabbitRoutingKeys.EventUpdatedRoutingKey);
+      } catch (error) {
+        logger.error({
+          'event.name': 'contacts.update.saintday_publish_failed',
+          'error.type': getErrorType(error),
+          'messaging.rabbitmq.destination.routing_key':
+            rabbitRoutingKeys.EventUpdatedRoutingKey,
+        }, 'Contact updated but saint-day RabbitMQ publish failed');
+        response.status(502).json({
+          error: 'Contact updated but its saint-day message could not be published',
+          id: contactId,
+        });
+        return;
+      }
     }
 
     logger.info({

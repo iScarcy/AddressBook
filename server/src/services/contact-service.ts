@@ -17,17 +17,12 @@ export interface ContactFields {
   dataOnomastico?: string | null;
 }
 
-export interface UpdatedSaintDayContact {
-  eventId: string;
-  nome: string;
-  cognome: string;
-}
-
 export interface UpdatedContact {
   eventId: string;
   nome: string;
   cognome: string;
   dataNascita: string;
+  dataOnomastico: string | null;
 }
 
 export class DuplicateContactError extends Error {
@@ -85,6 +80,10 @@ export class ContactService {
       nome: contact.nome,
       cognome: contact.cognome,
       dataNascita: contact.dataNascita,
+      dataOnomastico:
+        typeof contact.dataOnomastico === 'string'
+          ? contact.dataOnomastico
+          : null,
     };
   }
 
@@ -93,27 +92,4 @@ export class ContactService {
     return result.deletedCount > 0;
   }
 
-  async updateSaintDay(
-    eventId: ObjectId,
-    dataOnomastico: string,
-  ): Promise<UpdatedSaintDayContact | null> {
-    const contact = await this.contacts.findOneAndUpdate(
-      { _id: eventId },
-      { $set: { dataOnomastico } },
-      { returnDocument: 'after' },
-    );
-    if (!contact) {
-      return null;
-    }
-
-    if (typeof contact.nome !== 'string' || typeof contact.cognome !== 'string') {
-      throw new Error(`Contact ${eventId.toString()} is missing its name`);
-    }
-
-    return {
-      eventId: contact._id.toString(),
-      nome: contact.nome,
-      cognome: contact.cognome,
-    };
-  }
 }

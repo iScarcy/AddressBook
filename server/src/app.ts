@@ -4,7 +4,6 @@ import {
   type RabbitRoutingKeys,
 } from './rabbit/contact-message-publisher.js';
 import { createContactsRouter } from './routes/contacts.js';
-import { createSaintDayRouter } from './routes/saint-day.js';
 import { ContactService } from './services/contact-service.js';
 
 interface AppOptions {
@@ -43,14 +42,6 @@ export function createApp({
     next();
   });
 
-  app.use(
-    '/contacts/saintday',
-    createSaintDayRouter(
-      contactService,
-      contactMessagePublisher,
-      rabbitRoutingKeys,
-    ),
-  );
   app.use(
     '/contacts',
     createContactsRouter(
