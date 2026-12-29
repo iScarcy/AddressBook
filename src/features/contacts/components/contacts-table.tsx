@@ -17,7 +17,7 @@ import { columns } from "./contacts-columns";
 import { features } from "./contacts-columns";
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -37,10 +37,13 @@ import {
   resetContactCreationState,
   updateContactAsync,
   deleteContactAsync,
+  dismissCreateFeedback,
+  dismissUpdateFeedback,
+  dismissDeleteFeedback,
 } from "@/store/contactsSlice";
 import type { AppDispatch, RootState } from "@/store/store";
 import type { ContactFormValues } from "../schemas/contact-schema";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Alert, AlertClose, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { CircleCheck, CircleX, TriangleAlert } from "lucide-react";
 
 export const ContactsTable = ({ contacts }: { contacts: Contact[] }) => {
@@ -121,47 +124,65 @@ export const ContactsTable = ({ contacts }: { contacts: Contact[] }) => {
   return (
       <div className="space-y-4">
         {createStatus === "succeeded" && (
-          <Alert variant="success">
+          <Alert variant="success" className="pr-10">
             <CircleCheck className="h-4 w-4" />
             <AlertTitle>Contatto creato</AlertTitle>
             <AlertDescription>
               {createWarning ?? "Il nuovo contatto è stato salvato correttamente."}
             </AlertDescription>
+            <AlertClose onClick={() => dispatch(dismissCreateFeedback())}>
+              <X className="h-4 w-4" />
+            </AlertClose>
           </Alert>
         )}
         {createStatus === "failed" && (
-          <Alert variant="destructive">
+          <Alert variant="destructive" className="pr-10">
             <CircleX className="h-4 w-4" />
             <AlertTitle>Creazione non riuscita</AlertTitle>
             <AlertDescription>{createError}</AlertDescription>
+            <AlertClose onClick={() => dispatch(dismissCreateFeedback())}>
+              <X className="h-4 w-4" />
+            </AlertClose>
           </Alert>
         )}
         {updateStatus === "succeeded" && (
-          <Alert variant={updateWarning ? "default" : "success"}>
+          <Alert variant={updateWarning ? "default" : "success"} className="pr-10">
             {updateWarning ? <TriangleAlert className="h-4 w-4" /> : <CircleCheck className="h-4 w-4" />}
             <AlertTitle>Contatto aggiornato</AlertTitle>
             <AlertDescription>{updateWarning ?? "Le modifiche sono state salvate correttamente."}</AlertDescription>
+            <AlertClose onClick={() => dispatch(dismissUpdateFeedback())}>
+              <X className="h-4 w-4" />
+            </AlertClose>
           </Alert>
         )}
         {updateStatus === "failed" && (
-          <Alert variant="destructive">
+          <Alert variant="destructive" className="pr-10">
             <CircleX className="h-4 w-4" />
             <AlertTitle>Modifica non riuscita</AlertTitle>
             <AlertDescription>{updateError}</AlertDescription>
+            <AlertClose onClick={() => dispatch(dismissUpdateFeedback())}>
+              <X className="h-4 w-4" />
+            </AlertClose>
           </Alert>
         )}
         {deleteStatus === "succeeded" && (
-          <Alert variant="success">
+          <Alert variant="success" className="pr-10">
             <CircleCheck className="h-4 w-4" />
             <AlertTitle>Contatto eliminato</AlertTitle>
             <AlertDescription>Il contatto è stato eliminato correttamente.</AlertDescription>
+            <AlertClose onClick={() => dispatch(dismissDeleteFeedback())}>
+              <X className="h-4 w-4" />
+            </AlertClose>
           </Alert>
         )}
         {deleteStatus === "failed" && (
-          <Alert variant="destructive">
+          <Alert variant="destructive" className="pr-10">
             <CircleX className="h-4 w-4" />
             <AlertTitle>Eliminazione non riuscita</AlertTitle>
             <AlertDescription>{deleteError}</AlertDescription>
+            <AlertClose onClick={() => dispatch(dismissDeleteFeedback())}>
+              <X className="h-4 w-4" />
+            </AlertClose>
           </Alert>
         )}
         {/* Ricerca */}

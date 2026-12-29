@@ -141,6 +141,20 @@ const contactsSlice = createSlice(
                 state.deleteStatus = "idle";
                 state.deleteError = null;
             },
+            dismissCreateFeedback(state) {
+                state.createStatus = "idle";
+                state.createError = null;
+                state.createWarning = null;
+            },
+            dismissUpdateFeedback(state) {
+                state.updateStatus = "idle";
+                state.updateError = null;
+                state.updateWarning = null;
+            },
+            dismissDeleteFeedback(state) {
+                state.deleteStatus = "idle";
+                state.deleteError = null;
+            },
         },
         extraReducers:(builder => {
             builder
@@ -202,7 +216,13 @@ const contactsSlice = createSlice(
     }
 );
 
-export const { resetContactCreationState, resetContactActionFeedback } = contactsSlice.actions;
+export const {
+    resetContactCreationState,
+    resetContactActionFeedback,
+    dismissCreateFeedback,
+    dismissUpdateFeedback,
+    dismissDeleteFeedback,
+} = contactsSlice.actions;
 
 export const getContactsAsync = createAsyncThunk("contacts/getContactsAsync", async()=>{
     //call api getEvents

@@ -61,4 +61,22 @@ function AlertDescription({
   )
 }
 
-export { Alert, AlertDescription, AlertTitle }
+function AlertClose({
+  className,
+  ...props
+}: React.ComponentProps<"button">) {
+  return (
+    <button
+      type="button"
+      aria-label="Chiudi messaggio"
+      data-slot="alert-close"
+      className={cn(
+        "absolute right-2 top-2 inline-flex size-7 items-center justify-center rounded-md text-current/70 outline-none transition-colors hover:bg-black/5 hover:text-current focus-visible:ring-2 focus-visible:ring-ring",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+export { Alert, AlertClose, AlertDescription, AlertTitle }
